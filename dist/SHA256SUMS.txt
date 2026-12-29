@@ -1,2 +1,3 @@
-df8822d99d02cfedb01e4717b5565178fc8fe1cfdd3e5d2a223ff6cc74892593  RAMSlotInspector.exe
+fd89387c2eec5b09e6366924b9ae1e0de322b591c58a55f4edde65ea13977b80  RAMSlotInspector.exe
 1d2dc3c0eff85c345443cda0b4bcdf7d1849542c5412bf0affa0809fcb5dd28f  RAMSlotInspector-2.0.0-win-x64.zip
+e181b82f530996eb67501345c4fe04cc21a7a478a58c81a58c0d54f568152f8d  RAMSlotInspector-3.0.0-win-x64.zip

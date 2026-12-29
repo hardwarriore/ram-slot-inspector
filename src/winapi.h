@@ -29,6 +29,16 @@ extern int WideCharToMultiByte(UINT,DWORD,const wchar_t *,int,char *,int,const c
 extern HANDLE CreateFileW(const wchar_t *,DWORD,DWORD,void *,DWORD,DWORD,HANDLE);
 extern BOOL WriteFile(HANDLE,const void *,DWORD,DWORD *,void *);
 extern BOOL CloseHandle(HANDLE);
+extern BOOL ReadFile(HANDLE,void *,DWORD,DWORD *,void *);
+extern BOOL GetFileSizeEx(HANDLE,int64_t *);
+extern BOOL DeviceIoControl(HANDLE,DWORD,void *,DWORD,void *,DWORD,DWORD *,void *);
+extern void *VirtualAlloc(void *,size_t,DWORD,DWORD);
+extern BOOL VirtualFree(void *,size_t,DWORD);
+extern HANDLE CreateThread(void *,size_t,DWORD (*)(void *),void *,DWORD,DWORD *);
+extern BOOL QueryPerformanceCounter(int64_t *);
+extern BOOL QueryPerformanceFrequency(int64_t *);
+extern BOOL GetOpenFileNameW(OPENFILENAMEW *);
+
 extern WORD RegisterClassExW(const WNDCLASSEXW *);
 extern HWND CreateWindowExW(DWORD,const wchar_t *,const wchar_t *,DWORD,int,int,int,int,HWND,HANDLE,HINSTANCE,void *);
 extern LRESULT DefWindowProcW(HWND,UINT,WPARAM,LPARAM);

@@ -43,6 +43,7 @@ int DrawTextW(HDC d,const wchar_t *s,int len,RECT *r,UINT flags){
 static void mock_button(unsigned id,int x,int y,int w,int h){
     printf("<g transform='translate(%d %d)'>\n",x,y);DRAWITEMSTRUCT s={0};s.CtlType=4;s.CtlID=id;s.rcItem=rect(0,0,w,h);paint_button(&s);puts("</g>");
 }
+void bench_snapshot(BenchResult *o){*o=(BenchResult){.state=1,.mode=1,.percent=65,.mib=128,.read_mibs=27400,.write_mibs=28000,.copy_mibs=18900,.latency_ps=0};}
 int main(int argc,char **argv){
     panel=argc>1?atoi(argv[1]):0;
     ww=1160;hh=800;dpi=96;lang=EN;theme=1;apply_palette();new_fonts();
@@ -54,10 +55,15 @@ int main(int argc,char **argv){
     model.modules[1].form=12;model.modules[1].type=34;model.modules[1].status=0;copy_w(model.modules[1].locator,TEXT_CAP,L"DIMM 1");
     model.array_count=1;model.arrays[0].handle=0x100;model.arrays[0].ecc=3;model.arrays[0].devices=2;model.arrays[0].max_bytes=96ull<<30;
     hist_count=60;hist_pos=0;for(unsigned i=0;i<60;i++)history[i]=32+i/4+(i%5);
+    if(panel==SPD_PANEL){FILE *fp=fopen("examples/synthetic-ddr5.bin","rb");if(!fp)return 1;spd_len=fread(spd_bytes,1,SPD_MAX,fp);fclose(fp);spd_parse(&spd_info,spd_bytes,spd_len);spd_source=1;spd_tab=argc>2?atoi(argv[2]):0;hex_selected=43;}
+    if(panel==HW_PANEL){strcpy(hw.cpu_vendor,"GenuineIntel");hw.vendor=RSI_VENDOR_INTEL;}
     puts("<svg xmlns='http://www.w3.org/2000/svg' width='1160' height='800' viewBox='0 0 1160 800'>");draw_ui(0);
-    for(int i=0;i<5;i++)mock_button(NAV_BASE+i,12,104+i*49,172,42);
+    for(int i=0;i<8;i++)mock_button(NAV_BASE+i,12,104+i*49,172,42);
     mock_button(BTN_REFRESH,ww-348,17,104,38);mock_button(BTN_LANG,ww-234,17,116,38);mock_button(BTN_THEME,ww-108,17,88,38);
     if(panel==FIRST_PANEL||panel==MODULE_PANEL){mock_button(BTN_PREV,ww-228,hh-48,98,34);mock_button(BTN_NEXT,ww-122,hh-48,102,34);}
     if(panel==MODULE_PANEL)mock_button(BTN_SERIAL,216,hh-48,204,34);
+    if(panel==SPD_PANEL){int ew=(ww-236-20)/3;for(int i=0;i<6;i++)mock_button(EXTRA_BASE+i,216+(i%3)*(ew+10),100+(i/3)*42,ew,36);if(spd_tab){mock_button(EXTRA_BASE+6,ww-228,hh-46,98,34);mock_button(EXTRA_BASE+7,ww-122,hh-46,102,34);}}
+    if(panel==PERF_PANEL){int pw=(ww-236-30)/4;for(int i=8;i<12;i++)mock_button(EXTRA_BASE+i,216+(i-8)*(pw+10),100,pw,38);}
+    if(panel==HW_PANEL)mock_button(EXTRA_BASE+12,216,100,240,38);
     puts("</svg>");return 0;
 }

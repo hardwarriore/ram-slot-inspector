@@ -1,85 +1,70 @@
-# RAM Slot Inspector
+# RAM Slot Inspector 3.0.0 — SPD Lab
 
-A lightweight, portable **Windows x64** memory hardware inspector, written in native C. It reads the system's SMBIOS firmware tables through the Windows API and visualizes reported memory devices without requiring a third-party driver, administrator privileges, or an internet connection.
+Native portable Windows x64 memory inspector with an independent C SPD decoder, modern visualization and memory diagnostics.
 
-**Version 2.0.0** · [Türkçe README](README.tr.md) · [License](LICENSE)
+[**Download Windows x64 ZIP**](dist/RAMSlotInspector-3.0.0-win-x64.zip) · [Standalone EXE](dist/RAMSlotInspector.exe) · [SHA-256](dist/SHA256SUMS.txt) · [Türkçe](README.tr.md) · [License](LICENSE)
 
-## Download
+Extract and launch. The executable is unsigned; you can rebuild from source.
 
-- **[Portable Windows x64 ZIP](dist/RAMSlotInspector-2.0.0-win-x64.zip)** — extract and run `RAMSlotInspector.exe`.
-- [Executable](dist/RAMSlotInspector.exe) · [SHA-256 checksums](dist/SHA256SUMS.txt)
+| Feature | Status |
+|---|---|
+| Raw SPD laboratory: 16×16 HEX, offset, bits/ASCII | Implemented |
+| Raw 128–1024-byte .bin import/export | Implemented |
+| DDR3/DDR4/DDR5 common decoder and CRC16 | Implemented; synthetic fixture tests |
+| JEDEC base and derived rates, DDR4 XMP 2.0, DDR5 XMP 3.0 and EXPO v1.x common fields | Implemented with scope limits |
+| Profile comparison, timing/voltage detail | Implemented |
+| Single-thread bandwidth and dependent-load latency | Implemented; not controller-only measurements |
+| Five-pattern error test, 32–256 MiB, cancellation and progress | Implemented; allocated pages only |
+| Linux registered SPD EEPROM and SPD5118 sensor export | Implemented, fixture-tested; no physical validation |
+| Windows Intel/AMD typed read-only provider client | Implemented interface; no kernel provider shipped |
+| Physical Windows SPD, hub temperature, live controller clock/timings/channel | **Unavailable without signed platform-validated provider** |
 
-There is no installer. The executable is unsigned; Windows may display a SmartScreen warning. You can inspect the source and rebuild the application yourself.
+The images are synthetic previews from the actual drawing code, not physical Windows screenshots or real benchmark results.
 
-## Interface
+![SPD profiles](docs/profiles.png)
+![Raw HEX viewer](docs/hex.png)
+![Performance with synthetic values](docs/performance.png)
+![SPD decoded summary](docs/spd.png)
+![Hardware status](docs/hardware.png)
 
-The illustrations below are **synthetic previews rendered from the application's drawing functions**, not screenshots from a physical Windows computer. The example notebook data is fictional.
+## Data and limitations
 
-![Overview preview](docs/overview.png)
+- SMBIOS overview and module map, occupied/empty/uncertain devices, Windows physical memory usage, reports (TXT/JSON), schematic DIMM/SO-DIMM illustrations, seven languages (English, Türkçe, Español, Français, 简体中文, العربية, 日本語), dark/light themes. Arabic uses RTL text; the window is not mirrored.
+- JEDEC ~ rows are derived standard-rate candidates calculated from timing and CAS constraints; not stored vendor profiles or active settings. Encoded extension profiles are shown first. Select a row for secondary timings. CRC failures stay visible.
+- Raw exports preserve all bytes, including possible serial numbers; they do not honor the conventional report's serial masking. The program never writes SPD to hardware.
+- Unsupported module organizations and unknown values stay unknown. JEP106 codes outside the small name table are shown as raw IDs. DDR5 SPD-described per-channel data width is not the active IMC channel mode.
+- Benchmark uses QueryPerformanceCounter, sequential volatile read/write/copy, and randomized dependent pointer chase at 64-byte intervals. One thread, two buffers, cache/CPU/OS effects. Copy rate counts payload bytes. Memory test checks five patterns in allocated virtual pages only; passing is not proof of stable physical RAM.
+- Firmware maximum capacity is not a compatibility guarantee. Slot diagrams are not PCB drawings.
 
-![Module detail preview](docs/modules.png)
+## Hardware engine
 
-![Live memory preview](docs/live.png)
+See [architecture and support boundary](hardware/README.md). Windows user-mode client includes CPUID vendor routing, strict ABI/capability and payload checks, and distinct vendor request paths. It is not a generic port/physical-memory interface. No .sys driver is shipped and no signing/security bypass is used. Direct SMBus/DDR5 access and IMC register mapping are pending chipset-specific development and validation.
 
-## Features
+Linux collector (optional Python 3; existing kernel-bound SPD drivers required):
 
-- **Overview:** installed physical memory, Windows-visible physical memory, reported devices (occupied / empty / uncertain), firmware capacity limit, system and motherboard information.
-- **Interactive memory map:** each reported slot can be selected to view its details. DIMM and SO-DIMM are drawn with different proportions; other form factors are represented schematically. Standard contact counts are derived only for supported DDR/form-factor combinations.
-- **Module details:** capacity, locator, bank, manufacturer, part and serial numbers, DDR generation, form factor, rated and configured transfer rates, rank, widths, voltage and array ECC.
-- **Live memory:** Windows physical memory usage and a rolling 60-second history, updated each second.
-- **Reports:** localized Unicode text, copy to clipboard, UTF-8 TXT and JSON exports. JSON keys are stable English identifiers.
-- **Privacy:** serial numbers are hidden by default in the app and exports; explicit toggle reveals them. No network activity, analytics, driver, DLL installation, administrator privilege or firmware changes.
-- **Localization:** English, Türkçe, Español, Français, 简体中文, العربية, 日本語. Follows supported Windows UI language at startup, can be changed immediately. Arabic supports RTL text direction; the overall window is not mirrored. Light/dark theme.
-- **Navigation:** sidebar sections, click a slot, previous/next navigation, F5 refresh. Language and theme settings are session-only.
+    python3 tools/collect_spd.py ./spd-dumps
 
-## Data integrity and limitations
+It reads registered sysfs EEPROM files via ee1004/spd5118/at24/eeprom, identifies PCI controller vendor, and reads exposed SPD5118 hwmon temperature when available. No raw address probing, writes, driver binding, loading modules or privilege escalation. Import resulting binaries into Windows.
 
-The source is Microsoft's `GetSystemFirmwareTable` with provider `RSMB` plus Windows physical-memory APIs. SMBIOS Type 16 and Type 17 are parsed with bounds checks. Known non-system memory arrays, such as video memory, are excluded. Missing records and unknown capacity are not treated as empty slots.
+## Build and tests
 
-- This is **not a direct SPD reader**. It cannot retrieve CAS/tRCD/tRP/tRAS, XMP/EXPO, exact PCB layout, instantaneous DDR clock or actual channel mode.
-- DIMM/SO-DIMM illustrations differ in proportions and display known standard contacts; chip arrangement and key notches are not measured. They are not PCB drawings or physical motherboard layouts.
-- Firmware's stated maximum is **not guaranteed upgrade compatibility**. Empty firmware records may not correspond to accessible physical sockets. Vendor firmware can be incomplete or inaccurate.
-- Installed memory and the Windows-visible total are distinct. The live page displays Windows physical memory only.
-- An unusually malformed or truncated firmware table is marked partial, and incomplete array totals are not asserted.
+    bash build-linux.sh
+    python3 tests/test_model.py
+    python3 tests/test_spd.py
+    python3 tests/test_collector.py
+    python3 tests/test_pe.py
 
-## Build from source
+The GNU x86-64 cross-build creates a Windows PE32+ executable. Temporary import archives and dummy DLLs are never distributed. Tests exercise firmware and SPD formats, CRC, malformed input, seven locales, collector fixture and actual linked PE via Microsoft x64 ABI. GitHub Windows smoke tests only process launch. Actual GUI controls, benchmark and hardware readings require physical host validation.
 
-The Linux toolchain cross-build uses GCC, GNU assembler, objcopy and GNU ld with the `i386pep` PE emulation (e.g. Debian x86-64). No downloaded vendor libraries are needed.
+Synthetic samples: [examples](examples/README.md). Never program these into a module. Supported fields and references: [decoder scope](hardware/FORMAT.md). EXPO is observational, not certified comprehensive.
 
-```bash
-bash build-linux.sh
-```
+To regenerate synthetic previews:
 
-This creates a native Windows PE32+ executable. Temporary import archives are generated at build time; the dummy DLLs used to create those archives are **never distributed**. The runtime imports only KERNEL32, USER32, GDI32 and COMDLG32.
-
-A MinGW-w64 x64 toolchain can also build from source (alternative command, not tested here):
-
-```sh
-x86_64-w64-mingw32-gcc -std=c11 -Os -ffreestanding -fno-stack-protector -nostdlib -mwindows -Wl,-e,start -o RAMSlotInspector.exe src/model.c src/i18n.c src/report.c src/winmain.c -lkernel32 -luser32 -lgdi32 -lcomdlg32
-```
-
-## Tests and preview generation
-
-```bash
-python3 tests/test_model.py
-python3 tests/test_pe.py
-```
-
-Eleven core tests exercise 32/96 GiB, extended size and transfer rates, empty vs uncertain records, array mismatch, video memory exclusion, Unicode, all seven languages, JSON escaping and serial-number privacy, malformed records and randomized input. The PE test maps the exact linked binary and runs the core functions with Microsoft x64 calling convention and relocation, including all seven UTF-16 localization tables.
-
-Preview SVGs can be generated by compiling a mock GDI backend:
-
-```bash
-gcc -std=c11 -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections -O2 tests/render_preview.c src/model.c src/report.c src/i18n.c -o preview
-./preview 0 > docs/overview.svg
-./preview 1 > docs/modules.svg
-./preview 2 > docs/live.svg
-```
-
-These are not Windows screenshots. The application GUI, actual firmware read and save dialogs have not yet been verified on a real Windows PC. Please report observations with redacted hardware reports.
+    gcc -std=c11 -fshort-wchar -ffunction-sections -fdata-sections -Wl,--gc-sections -O2 tests/render_preview.c src/model.c src/report.c src/i18n.c src/spd.c -o preview
+    ./preview 5 1 > docs/profiles.svg
+    ./preview 5 2 > docs/hex.svg
+    ./preview 6 > docs/performance.svg
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](LICENSE). Source is available for noncommercial use under those terms, including permitted modifications and redistribution. Commercial use requires separate permission. This is a source-available license, not an OSI-approved open-source license.
-
-See [NOTICE](NOTICE) for required notices.
+[PolyForm Noncommercial 1.0.0](LICENSE) and [NOTICE](NOTICE). Public source for noncommercial use, modifications and redistribution under license terms; commercial use requires separate permission. Source-available, not OSI-approved open source.

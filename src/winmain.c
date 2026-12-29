@@ -1,5 +1,8 @@
 #include "winapi.h"
 #include "report.h"
+#include "spd.h"
+#include "hardware.h"
+#include "bench.h"
 _Static_assert(sizeof(wchar_t)==2,"UTF-16 required");
 _Static_assert(sizeof(WNDCLASSEXW)==80,"WNDCLASSEXW ABI");
 _Static_assert(sizeof(MSG)==48,"MSG ABI");
@@ -24,12 +27,24 @@ _Static_assert(sizeof(MEMORYSTATUSEX)==64,"MEMORYSTATUSEX ABI");
 #define LIVE_PANEL 2
 #define REPORT_PANEL 3
 #define ABOUT_PANEL 4
+#define SPD_PANEL 5
+#define PERF_PANEL 6
+#define HW_PANEL 7
+#define EXTRA_BASE 120
+#define EXTRA_COUNT 13
 static uint8_t raw[RAW_LIMIT];
 static wchar_t report[REPORT_CAP];
 static char utf8[REPORT_CAP*3u];
 static RamModel model;
-static HWND main_window,edit,nav[5],refresh_btn,lang_btn,theme_btn,prev_btn,next_btn,serial_btn,copy_btn,txt_btn,json_btn;
+static HWND main_window,edit,nav[8],refresh_btn,lang_btn,theme_btn,prev_btn,next_btn,serial_btn,copy_btn,txt_btn,json_btn;
 static HINSTANCE instance;
+static HWND extra[EXTRA_COUNT];
+static const Key extra_keys[EXTRA_COUNT]={K_IMPORT,K_EXPORT,K_READ_SPD,K_SPD_SUMMARY,K_PROFILES,K_HEX,K_PREVIOUS,K_NEXT,K_START_BENCH,K_START_MEM,K_CANCEL,K_BUFFER,K_HW_REFRESH};
+static uint8_t spd_bytes[SPD_MAX];static size_t spd_len;static SpdInfo spd_info;
+static int spd_source,spd_tab,hex_page,hex_selected=-1,profile_page,profile_rows=1,profile_selected,profile_y;
+static int hex_cell_x,hex_cell_y,hex_cell_w,hex_cell_h;
+static unsigned hw_slot,bench_mib=128,anim_tick;
+static HardwareStatus hw;static RsiHwTelemetry telemetry;
 static int panel=0,theme=1,serials=0,selected=0,first_slot=0,slot_page=4;
 static int ww=1180,hh=800,dpi=96;
 static unsigned history[60],hist_count,hist_pos;
@@ -40,7 +55,7 @@ static RECT hit_slots[16];static unsigned hit_count;
 static int hit_index[16];
 typedef struct{COLORREF bg,side,card,card_alt,text,muted,border,accent,onaccent,green,amber,track;}Palette;
 static Palette c;
-static const Key navkeys[5]={K_OVERVIEW,K_MODULES,K_LIVE,K_REPORT,K_ABOUT};
+static const Key navkeys[8]={K_OVERVIEW,K_MODULES,K_LIVE,K_REPORT,K_ABOUT,K_SPD_LAB,K_PERF,K_HARDWARE};
 static void layout(void);
 static int px(int n){return (n*dpi+48)/96;}
 static int max(int a,int b){return a>b?a:b;}
@@ -261,28 +276,139 @@ static void live(HDC d,int x,int y,int w,int h){
 }
 static void about(HDC d,int x,int y,int w,int h){
     (void)h;rounded(d,x,y,w,138,15,c.card,c.border);
-    text(d,L"RAM Slot Inspector 2.0.0",x+20,y+16,w-40,35,title,c.text);
+    text(d,L"RAM Slot Inspector 3.0.0",x+20,y+16,w-40,35,title,c.text);
     note(d,t(K_SOURCE),x+20,y+58,w-40,28,c.muted);note(d,t(K_PRIVACY),x+20,y+88,w-40,38,c.muted);
     int by=y+152;rounded(d,x,by,w,264,15,c.card,c.border);text(d,t(K_LIMITS),x+20,by+14,w-40,30,bold,c.text);
     const Key ks[5]={K_LIMIT_1,K_LIMIT_2,K_LIMIT_3,K_LIMIT_4,K_FIRMWARE_NOTE};
     for(int i=0;i<5;i++)note(d,t(ks[i]),x+20,by+52+i*38,w-40,36,c.muted);
     note(d,t(K_LICENSE),x,by+280,w,44,c.muted);
 }
+static void ascii_w(wchar_t *o,size_t cap,const char *s){size_t i=0;while(i+1<cap&&s[i]){o[i]=(unsigned char)s[i];i++;}o[i]=0;}
+static void hex_w(wchar_t *o,unsigned n,unsigned digits){static const wchar_t hex[]=L"0123456789ABCDEF";for(unsigned i=0;i<digits;i++)o[i]=hex[(n>>(4*(digits-i-1)))&15];o[digits]=0;}
+static void fmt_decimal(wchar_t *o,size_t cap,uint64_t val,unsigned divisor,const wchar_t *suffix){WBuf b;winit(&b,o,cap);if(!val){wcat(&b,L"—");return;}wnum(&b,val/divisor);wchr(&b,L'.');wnum(&b,((val%divisor)*10u)/divisor);wcat(&b,suffix);}
+static void manufacturer_text(wchar_t *a,size_t n,unsigned id){const wchar_t *name=spd_manufacturer((uint16_t)id);if(*name){copy_w(a,n,name);return;}if(!id||id==0x7f7f){copy_w(a,n,t(K_UNKNOWN));return;}wchar_t h[5];hex_w(h,id,4);WBuf b;winit(&b,a,n);wcat(&b,L"JEP106 0x");wcat(&b,h);}
+static void field(HDC d,int x,int y,int w,const wchar_t *label,const wchar_t *val){text(d,label,x,y,w/2,24,small,c.muted);text(d,val,x+w/2,y,w-w/2,24,bold,c.text);}
+static const wchar_t *crc_text(unsigned r){return t(r==1?K_CRC_OK:r==2?K_CRC_FAIL:K_CRC_NONE);}
+static const wchar_t *kind_name(unsigned k){switch(k){case SPD_JEDEC:return L"JEDEC";case SPD_XMP2:return L"XMP 2.0";case SPD_XMP3:return L"XMP 3.0";case SPD_EXPO:return L"EXPO";default:return L"SPD";}}
+static void spd_page(HDC d,int x,int y,int w,int h){
+    wchar_t a[128],b[128],z[128];WBuf wb;int yy=y+98;
+    if(!spd_len){rounded(d,x,yy,w,230,16,c.card,c.border);center(d,L"SPD",x,yy+24,w,55,hero,c.accent);note(d,t(K_SPD_EMPTY),x+30,yy+100,w-60,85,c.muted);return;}
+    int headw=(w-24)/3;
+    value_count(a,128,spd_len);card(d,x,yy,headw,88,t(K_TYPE),spd_info.valid?spd_type_name(spd_info.type):L"SPD",t(spd_source==1?K_SPD_FILE:K_SPD_DEVICE));
+    card(d,x+headw+12,yy,headw,88,L"CRC",crc_text(spd_info.base_crc),L"CRC-16");
+    card(d,x+(headw+12)*2,yy,w-(headw+12)*2,88,L"SPD • B",a,spd_info.partial?t(K_PARTIAL):L"");
+    yy+=100;
+    if(spd_tab==0){
+        rounded(d,x,yy,w,h-204,14,c.card,c.border);
+        if(!spd_info.valid){note(d,t(K_SPD_UNSUPPORTED),x+16,yy+16,w-32,60,c.amber);return;}
+        int cw=(w-42)/2,lx=x+15,rx=lx+cw+12;
+        hex_w(a,spd_info.revision,2);field(d,lx,yy+12,cw,t(K_REVISION),a);
+        field(d,rx,yy+12,cw,t(K_FORM),spd_form_name(spd_info.module_type));
+        value_size(a,128,spd_info.capacity_bytes);field(d,lx,yy+39,cw,t(K_CAPACITY),a);
+        value_num(a,128,spd_info.rank,L"");field(d,rx,yy+39,cw,t(K_RANK),a);
+        ascii_w(a,128,spd_info.part);field(d,lx,yy+66,cw,t(K_PART),*a?a:L"—");
+        manufacturer_text(a,128,spd_info.module_mfg);field(d,rx,yy+66,cw,t(K_MANUFACTURER),a);
+        manufacturer_text(a,128,spd_info.dram_mfg);field(d,lx,yy+93,cw,t(K_DRAM_MFG),a);
+        manufacturer_text(a,128,spd_info.hub_mfg);field(d,rx,yy+93,cw,t(K_HUB_MFG),a);
+        manufacturer_text(a,128,spd_info.pmic_mfg);field(d,lx,yy+120,cw,t(K_PMIC_MFG),a);
+        value_num(a,128,spd_info.bus_width,L"bit");field(d,rx,yy+120,cw,spd_info.type==18?L"SPD / CH (bit)":t(K_DATA_WIDTH),a);
+        text(d,t(K_CRC_REGIONS),lx,yy+154,w-30,24,bold,c.text);
+        /* Byte coverage strip: actual integrity regions, not module topology. */
+        int mw=w-32;rounded(d,lx,yy+182,mw,17,7,c.track,c.border);
+        for(unsigned i=0;i<spd_info.region_count;i++){const SpdRegion *r=&spd_info.regions[i];int at=(int)((uint64_t)mw*r->offset/spd_len),len=max(2,(int)((uint64_t)mw*r->length/spd_len));block(d,lx+at,yy+185,min(len,mw-at),11,r->result==1?c.green:c.amber);}
+        text(d,L"0x0000",lx,yy+202,mw/2,19,small,c.muted);hex_w(a,(unsigned)spd_len-1,4);center(d,a,lx+mw-65,yy+202,65,19,small,c.muted);
+        int rh=23,limit=max(1,(h-430)/rh);
+        for(unsigned i=0;i<spd_info.region_count&&i<(unsigned)limit;i++){
+            const SpdRegion *r=&spd_info.regions[i];int ry=yy+226+(int)i*rh;
+            hex_w(a,r->offset,4);hex_w(b,r->offset+r->length-1,4);winit(&wb,z,128);wcat(&wb,a);wcat(&wb,L" – ");wcat(&wb,b);
+            text(d,z,lx,ry,150,22,font,c.text);
+            text(d,crc_text(r->result),lx+160,ry,w-193,22,small,r->result==1?c.green:r->result==2?c.amber:c.muted);
+        }
+    }else if(spd_tab==1){
+        note(d,t(K_SPD_PROFILE_NOTE),x,yy,w,36,c.muted);yy+=38;
+        rounded(d,x,yy,w,h-246,14,c.card,c.border);
+        int rows=max(1,(h-360)/30),col=w/12;profile_y=yy+34;const wchar_t *heads[]={t(K_PROFILES),L"MT/s",L"CL",L"tRCD",L"tRP",L"tRAS",L"tRC",L"VDD",L"VDDQ",L"CRC"};
+        for(int i=0;i<10;i++)center(d,heads[i],x+(i?col*3+(i-1)*col:0),yy+4,i?col:col*3,27,small,c.muted);
+        if(!spd_info.profile_count)note(d,t(K_NO_PROFILES),x+16,yy+40,w-32,55,c.muted);
+        for(int j=0;j<rows&&(unsigned)(profile_page+j)<spd_info.profile_count;j++){
+            const SpdProfile *p=&spd_info.profiles[profile_page+j];int ry=yy+34+j*30;
+            if(profile_page+j==profile_selected)rounded(d,x+3,ry,w-6,29,6,c.track,c.accent);else if(j%2==0)block(d,x+3,ry,w-6,29,c.card_alt);
+            winit(&wb,a,128);wcat(&wb,kind_name(p->kind));wchr(&wb,L' ');if(p->kind==SPD_JEDEC&&p->index)wchr(&wb,L'~');wnum(&wb,p->index);
+            if(p->name[0]){ascii_w(b,128,p->name);wcat(&wb,L" · ");wcat(&wb,b);}
+            text(d,a,x+8,ry,col*3-12,28,small,c.accent);
+            unsigned vals[]={p->rate,p->cl,p->timing_ck[SPD_TRCD],p->timing_ck[SPD_TRP],p->timing_ck[SPD_TRAS],p->timing_ck[SPD_TRC],p->vdd_mv,p->vddq_mv};
+            for(int i=0;i<8;i++){if(i>=6)value_num(a,128,vals[i],L" mV");else value_num(a,128,vals[i],L"");center(d,a,x+col*3+i*col,ry,col,28,small,c.text);}
+            center(d,p->crc==1?L"✓":p->crc==2?L"×":L"—",x+col*11,ry,col,28,bold,p->crc==1?c.green:p->crc==2?c.amber:c.muted);
+        }
+        profile_rows=rows;
+        if((unsigned)profile_selected<spd_info.profile_count){
+            const SpdProfile *p=&spd_info.profiles[profile_selected];int ry=yy+35+rows*30+5;winit(&wb,a,128);wcat(&wb,L"tCK ");wnum(&wb,p->tck_ps);wcat(&wb,L" ps  •  tWR ");if(p->timing_ps[SPD_TWR])wnum(&wb,p->timing_ps[SPD_TWR]);else wcat(&wb,L"—");wcat(&wb,L" ps  •  tRFC1 ");if(p->timing_ps[SPD_TRFC1])wnum(&wb,p->timing_ps[SPD_TRFC1]);else wcat(&wb,L"—");wcat(&wb,L" ps");text(d,a,x+10,ry,w-20,25,small,c.accent);
+            winit(&wb,a,128);wcat(&wb,L"tRFC2 ");if(p->timing_ps[SPD_TRFC2])wnum(&wb,p->timing_ps[SPD_TRFC2]);else wcat(&wb,L"—");wcat(&wb,L" ps  •  tRFC4 / tRFCsb ");if(p->timing_ps[SPD_TRFCSB])wnum(&wb,p->timing_ps[SPD_TRFCSB]);else wcat(&wb,L"—");wcat(&wb,L" ps");text(d,a,x+10,ry+22,w-20,22,small,c.muted);
+        }
+    }else{
+        int cellw=max(23,(w-108)/16),cellh=min(23,max(17,(h-274)/16));int sx=x+64,sy=yy+30;hex_cell_x=sx;hex_cell_y=sy;hex_cell_w=cellw;hex_cell_h=cellh;
+        rounded(d,x,yy,w,h-203,14,c.card,c.border);
+        for(int i=0;i<16;i++){hex_w(a,i,1);center(d,a,sx+i*cellw,yy+4,cellw,23,small,c.muted);}
+        for(int r=0;r<16;r++){unsigned off=(unsigned)hex_page*256+r*16;hex_w(a,off,4);text(d,a,x+12,sy+r*cellh,48,cellh,small,c.muted);
+            for(int j=0;j<16;j++){unsigned at=off+j;if(at>=spd_len)continue;int xx=sx+j*cellw, ry=sy+r*cellh;unsigned v=spd_bytes[at];COLORREF fill=at==(unsigned)hex_selected?c.accent:(v==0||v==255?c.card:c.card_alt);block(d,xx+1,ry+1,cellw-2,cellh-2,fill);hex_w(a,v,2);center(d,a,xx,ry,cellw,cellh,small,at==(unsigned)hex_selected?c.onaccent:c.text);}
+        }
+        int sy2=sy+16*cellh+5;
+        if(hex_selected>=0&&(unsigned)hex_selected<spd_len){unsigned v=spd_bytes[hex_selected];hex_w(a,(unsigned)hex_selected,4);hex_w(b,v,2);winit(&wb,z,128);wcat(&wb,L"0x");wcat(&wb,a);wcat(&wb,L"   ·   0x");wcat(&wb,b);wcat(&wb,L"   ·   ");for(int i=7;i>=0;i--)wchr(&wb,(v&(1u<<i))?L'1':L'0');wcat(&wb,L"   ·   ");wchr(&wb,v>=32&&v<=126?(wchar_t)v:L'.');text(d,z,x+14,sy2,w-28,26,bold,c.accent);}
+        else text(d,t(K_SPD_SELECT_BYTE),x+14,sy2,w-28,26,small,c.muted);
+    }
+}
+static void perf_page(HDC d,int x,int y,int w,int h){
+    BenchResult b;bench_snapshot(&b);wchar_t a[128];int cw=(w-36)/4;
+    const Key names[]={K_READ,K_WRITE,K_COPY_SPEED,K_LATENCY};uint64_t vals[]={b.read_mibs,b.write_mibs,b.copy_mibs,b.latency_ps};
+    for(int i=0;i<4;i++){if(i==3)fmt_decimal(a,128,vals[i],1000,L" ns");else value_num(a,128,vals[i],L" MiB/s");card(d,x+i*(cw+12),y+70,i==3?w-3*(cw+12):cw,100,t(names[i]),a,L"");}
+    int yy=y+186;rounded(d,x,yy,w,158,14,c.card,c.border);Key states[]={K_IDLE,K_RUNNING,K_DONE,K_CANCELLED,K_FAILED,K_MEM_ERRORS};
+    text(d,t(states[b.state<=5?b.state:4]),x+16,yy+12,w-32,28,title,c.text);
+    value_num(a,128,b.percent,L"%");text(d,a,x+w-100,yy+15,80,25,bold,c.accent);
+    rounded(d,x+16,yy+54,w-32,15,8,c.track,c.track);if(b.percent)rounded(d,x+16,yy+54,(w-32)*(int)b.percent/100,15,8,c.accent,c.accent);
+    if(b.state==1){int xx=x+16+(int)(anim_tick%((unsigned)max(1,w-45)));block(d,xx,yy+54,4,15,c.green);}
+    value_count(a,128,b.errors);field(d,x+16,yy+84,(w-44)/2,t(K_ERRORS),a);
+    if(b.checked_bytes)value_size(a,128,b.checked_bytes);else copy_w(a,128,L"0 B");field(d,x+w/2+6,yy+84,w/2-22,t(K_CHECKED),a);
+    int by=yy+171;
+    if(h>525){rounded(d,x,by,w,140,14,c.card,c.border);uint64_t peak=1;for(int i=0;i<3;i++)if(vals[i]>peak)peak=vals[i];
+        for(int i=0;i<3;i++){int ry=by+13+i*38;text(d,t(names[i]),x+15,ry,100,26,small,c.muted);int len=w-220;rounded(d,x+115,ry+6,len,14,7,c.track,c.track);if(vals[i])rounded(d,x+115,ry+6,max(2,(int)(vals[i]*len/peak)),14,7,i==0?c.accent:i==1?c.green:c.amber,i==0?c.accent:i==1?c.green:c.amber);if(vals[i])value_num(a,128,vals[i],L" MiB/s");else copy_w(a,128,L"—");text(d,a,x+w-98,ry,90,26,small,c.text);}
+        by+=154;
+    }
+    note(d,t(K_BENCH_NOTE),x+4,by,w-8,max(30,h-by+y),c.muted);
+}
+static void hardware_page(HDC d,int x,int y,int w,int h){
+    wchar_t a[128];WBuf b;ascii_w(a,128,hw.cpu_vendor);int cw=(w-12)/2;
+    card(d,x,y+56,cw,97,L"CPU",*a?a:L"—",hw.vendor==RSI_VENDOR_INTEL?L"Intel":hw.vendor==RSI_VENDOR_AMD?L"AMD":L"—");
+    card(d,x+cw+12,y+56,w-cw-12,97,t(K_PROVIDER),t(hw.connected?K_CONNECTED:K_DISCONNECTED),L"RSI / 3.0");
+    int yy=y+165;rounded(d,x,yy,w,198,14,c.card,c.border);
+    if(telemetry.valid&RSI_TEMPERATURE_VALID){int v=telemetry.temperature_milli_c;winit(&b,a,128);if(v<0){wchr(&b,L'-');v=-v;}wnum(&b,(unsigned)v/1000);wchr(&b,L'.');wnum(&b,((unsigned)v%1000)/100);wcat(&b,L" °C");}else copy_w(a,128,L"—");
+    field(d,x+16,yy+15,w-32,t(K_TEMP),a);
+    if(telemetry.valid&RSI_CLOCK_VALID)fmt_decimal(a,128,telemetry.clock_khz,1000,L" MHz");else copy_w(a,128,L"—");
+    field(d,x+16,yy+50,w-32,t(K_CLOCK),a);
+    winit(&b,a,128);if(telemetry.valid&RSI_TIMINGS_VALID){wnum(&b,telemetry.cl);wchr(&b,L'-');wnum(&b,telemetry.trcd);wchr(&b,L'-');wnum(&b,telemetry.trp);wchr(&b,L'-');wnum(&b,telemetry.tras);}else wcat(&b,L"—");
+    field(d,x+16,yy+85,w-32,t(K_ACTIVE_TIMINGS),a);
+    value_num(a,128,(telemetry.valid&RSI_CHANNEL_VALID)?telemetry.channels:0,L"");field(d,x+16,yy+120,w-32,t(K_CHANNELS),a);
+    value_count(a,128,hw_slot);field(d,x+16,yy+155,w-32,t(K_DEVICE_INDEX),a);
+    note(d,t(K_HW_NOTE),x,yy+214,w,max(48,h-yy+y-215),c.muted);
+}
+
 static void draw_ui(HDC d){
     block(d,0,0,ww,hh,c.bg);block(d,0,0,196,hh,c.side);block(d,195,0,1,hh,c.border);
     rounded(d,16,18,34,34,10,c.accent,c.accent);
     for(int i=0;i<3;i++)block(d,23+i*7,27,4,15,c.onaccent);
     text(d,L"RAM Slot",60,15,130,23,bold,c.text);text(d,L"Inspector",60,38,130,20,font,c.muted);
-    text(d,L"v2.0.0",16,hh-55,164,22,small,c.muted);
+    text(d,L"v3.0.0",16,hh-55,164,22,small,c.muted);
 
     int x=216,w=ww-236,y=100,h=hh-116;
-    text(d,t(navkeys[panel]),x,18,ww-x-390,34,title,c.text);
-    note(d,t(K_SOURCE),x,59,w,30,c.muted);
+    text(d,t(navkeys[panel]),x,18,ww-x-370,34,title,c.text);
+    note(d,t(panel==SPD_PANEL?K_SPD_SOURCE:panel==HW_PANEL?K_HW_NOTE:panel==PERF_PANEL?K_LIVE_SOURCE:K_SOURCE),x,59,w,36,c.muted);
     hit_count=0;
     if(panel==FIRST_PANEL)overview(d,x,y,w,h);
     else if(panel==MODULE_PANEL)modules(d,x,y,w,h);
     else if(panel==LIVE_PANEL)live(d,x,y,w,h);
     else if(panel==REPORT_PANEL){note(d,t(K_REPORT_PRIVACY),x,y,w,34,c.muted);}
+    else if(panel==SPD_PANEL)spd_page(d,x,y,w,h);
+    else if(panel==PERF_PANEL)perf_page(d,x,y,w,h);
+    else if(panel==HW_PANEL)hardware_page(d,x,y,w,h);
     else about(d,x,y,w,h);
 }
 static void place(HWND b,int x,int y,int w,int h,int visible){
@@ -290,18 +416,19 @@ static void place(HWND b,int x,int y,int w,int h,int visible){
     MoveWindow(b,px(x),px(y),px(w),px(h),1);ShowWindow(b,visible?5:0);
 }
 static void button_texts(void){
-    for(int i=0;i<5;i++)SetWindowTextW(nav[i],t(navkeys[i]));
+    for(int i=0;i<8;i++)SetWindowTextW(nav[i],t(navkeys[i]));
     SetWindowTextW(refresh_btn,t(K_REFRESH));SetWindowTextW(lang_btn,language_name(lang));
     SetWindowTextW(theme_btn,theme?t(K_LIGHT):t(K_DARK));
     SetWindowTextW(prev_btn,t(K_PREVIOUS));SetWindowTextW(next_btn,t(K_NEXT));
     SetWindowTextW(serial_btn,serials?t(K_HIDE_SERIALS):t(K_SHOW_SERIALS));
+    for(int i=0;i<EXTRA_COUNT;i++)if(extra[i])SetWindowTextW(extra[i],t(extra_keys[i]));
     SetWindowTextW(copy_btn,t(K_COPY));SetWindowTextW(txt_btn,t(K_SAVE_TEXT));SetWindowTextW(json_btn,t(K_SAVE_JSON));
 }
 static void layout(void){
     if(!main_window||!edit)return;
     RECT cr;if(!GetClientRect(main_window,&cr))return;
     ww=cr.right*96/dpi;hh=cr.bottom*96/dpi;
-    for(int i=0;i<5;i++){place(nav[i],12,104+i*49,172,42,1);InvalidateRect(nav[i],0,1);}
+    for(int i=0;i<8;i++){place(nav[i],12,104+i*49,172,42,1);InvalidateRect(nav[i],0,1);}
     place(refresh_btn,ww-348,17,104,38,1);
     place(lang_btn,ww-234,17,116,38,1);
     place(theme_btn,ww-108,17,88,38,1);
@@ -318,12 +445,26 @@ static void layout(void){
     place(copy_btn,432,hh-48,170,34,rp);
     place(txt_btn,ww-252,hh-48,112,34,rp);place(json_btn,ww-130,hh-48,110,34,rp);
     place(edit,216,139,ww-236,hh-208,rp);
+    int sp=panel==SPD_PANEL,pe=panel==PERF_PANEL,hp=panel==HW_PANEL;
+    profile_rows=max(1,(h-360)/30);
+    int ew=(pwidth-20)/3;
+    for(int i=0;i<6;i++)place(extra[i],216+(i%3)*(ew+10),100+(i/3)*42,ew,36,sp);
+    place(extra[6],ww-228,hh-46,98,34,(sp&&spd_tab>0)||hp);
+    place(extra[7],ww-122,hh-46,102,34,(sp&&spd_tab>0)||hp);
+    int et=sp?(spd_tab==1?profile_page>0:hex_page>0):hw_slot>0;
+    int en=sp?(spd_tab==1?(unsigned)(profile_page+profile_rows)<spd_info.profile_count:(unsigned)((hex_page+1)*256)<spd_len):hw_slot+1<hw.slots;
+    EnableWindow(extra[6],et);EnableWindow(extra[7],en);EnableWindow(extra[1],spd_len>0);
+    EnableWindow(extra[2],hw.connected&&(hw.caps&RSI_CAP_SPD)&&hw_slot<hw.slots);
+    int pw=(pwidth-30)/4;
+    for(int i=8;i<12;i++)place(extra[i],216+(i-8)*(pw+10),100,pw,38,pe);
+    place(extra[12],216,100,min(240,pwidth),38,hp);
+    for(int i=0;i<EXTRA_COUNT;i++)InvalidateRect(extra[i],0,1);
     InvalidateRect(main_window,0,0);
     HWND bs[]={refresh_btn,lang_btn,theme_btn,prev_btn,next_btn,serial_btn,copy_btn,txt_btn,json_btn};
     for(unsigned i=0;i<sizeof(bs)/sizeof(bs[0]);i++)InvalidateRect(bs[i],0,1);
 }
 static void show_panel(int p){
-    if(p<0||p>4)return;
+    if(p<0||p>7)return;
     panel=p;if(p==REPORT_PANEL)update_report();
     layout();
 }
@@ -368,20 +509,31 @@ static void save_report(HWND w,int json){
     MessageBoxW(w,ok?t(K_SAVED):t(K_ERROR),L"RAM Slot Inspector",ok?0x40:0x10);
 }
 static const wchar_t *label_for(unsigned id){
-    if(id>=NAV_BASE&&id<NAV_BASE+5)return t(navkeys[id-NAV_BASE]);
+    if(id>=NAV_BASE&&id<NAV_BASE+8)return t(navkeys[id-NAV_BASE]);
+    if(id>=EXTRA_BASE&&id<EXTRA_BASE+EXTRA_COUNT){
+        if(id==EXTRA_BASE+11){static wchar_t buf[64];WBuf b;winit(&b,buf,64);wcat(&b,t(K_BUFFER));wcat(&b,L": ");wnum(&b,bench_mib);wcat(&b,L" MiB");return buf;}
+        return t(extra_keys[id-EXTRA_BASE]);
+    }
     switch(id){case BTN_REFRESH:return t(K_REFRESH);case BTN_LANG:return language_name(lang);case BTN_THEME:return theme?t(K_LIGHT):t(K_DARK);case BTN_PREV:return t(K_PREVIOUS);case BTN_NEXT:return t(K_NEXT);case BTN_SERIAL:return serials?t(K_HIDE_SERIALS):t(K_SHOW_SERIALS);case BTN_COPY:return t(K_COPY);case BTN_TXT:return t(K_SAVE_TEXT);case BTN_JSON:return t(K_SAVE_JSON);default:return L"";}
 }
 static int paint_button(DRAWITEMSTRUCT *s){
     if(!s||s->CtlType!=4)return 0;
     unsigned id=s->CtlID;
     RECT r=s->rcItem;int w=r.right*96/dpi,h=r.bottom*96/dpi;HDC d=s->hDC;
-    int isnav=id>=NAV_BASE&&id<NAV_BASE+5,active=isnav&&(int)(id-NAV_BASE)==panel;
+    int isnav=id>=NAV_BASE&&id<NAV_BASE+8,active=(isnav&&(int)(id-NAV_BASE)==panel)||(panel==SPD_PANEL&&id==EXTRA_BASE+3+(unsigned)spd_tab);
     COLORREF bg=isnav?c.side:c.bg;COLORREF fill=active?c.accent:(isnav?c.side:c.card_alt);
     COLORREF fg=active?c.onaccent:c.text;
     if(s->itemState&1)fill=c.track;
     if(s->itemState&4)fg=c.muted;
     block(d,0,0,w,h,bg);rounded(d,1,1,w-2,h-2,12,fill,isnav&&!active?c.side:c.border);
-    center(d,label_for(id),5,2,w-10,h-4,isnav?bold:font,fg);
+    if(isnav){int k=(int)(id-NAV_BASE),ix=lang==AR?w-28:13,iy=h/2-8;
+        rounded(d,ix,iy,16,16,4,fill,fg);
+        if(k==0||k==1){for(int j=0;j<3;j++)block(d,ix+3+j*4,iy+4,2,8,fg);}
+        else if(k==2||k==6){stroke(d,ix+2,iy+11,ix+6,iy+6,fg,1);stroke(d,ix+6,iy+6,ix+10,iy+10,fg,1);stroke(d,ix+10,iy+10,ix+14,iy+3,fg,1);}
+        else if(k==5){for(int j=0;j<3;j++)stroke(d,ix+3,iy+4+j*4,ix+13,iy+4+j*4,fg,1);}
+        else {stroke(d,ix+4,iy+5,ix+12,iy+5,fg,1);stroke(d,ix+4,iy+10,ix+12,iy+10,fg,1);}
+        text(d,label_for(id),lang==AR?5:33,2,w-37,h-4,small,fg);
+    }else center(d,label_for(id),5,2,w-10,h-4,font,fg);
     if(s->itemState&0x10){RECT q=r;q.left+=3;q.top+=3;q.right-=3;q.bottom-=3;DrawFocusRect(d,&q);}
     return 1;
 }
@@ -395,9 +547,43 @@ static void repaint(HWND w){
     }
     EndPaint(w,&ps);
 }
+static void probe_hw(void){
+    hardware_probe(&hw);if(hw_slot>=hw.slots)hw_slot=0;
+    RsiHwTelemetry v={0};if(hw.connected&&hardware_telemetry(hw.vendor,hw_slot,&v))telemetry=v;else telemetry=(RsiHwTelemetry){0};
+}
+static void load_spd(const uint8_t *bytes,size_t n,int source){
+    if(n<128||n>SPD_MAX)return;
+    for(size_t i=0;i<n;i++)spd_bytes[i]=bytes[i];
+    spd_len=n;spd_source=source;spd_parse(&spd_info,spd_bytes,n);hex_page=profile_page=profile_selected=0;hex_selected=-1;spd_tab=0;layout();
+}
+static void spd_file(HWND w,int exporting){
+    wchar_t fname[1024]={0};if(exporting)copy_w(fname,1024,L"memory-spd.bin");
+    OPENFILENAMEW of={0};of.lStructSize=sizeof(of);of.hwndOwner=w;of.lpstrFile=fname;of.nMaxFile=1024;of.lpstrFilter=L"SPD (*.bin)\0*.bin\0\0";of.nFilterIndex=1;of.lpstrDefExt=L"bin";
+    of.Flags=0x80000u|0x800u|(exporting?2u:0x1000u);
+    if(!(exporting?GetSaveFileNameW(&of):GetOpenFileNameW(&of)))return;
+    HANDLE f=CreateFileW(fname,exporting?0x40000000u:0x80000000u,exporting?0u:1u,0,exporting?2u:3u,0x80,0);int ok=0;
+    if(f!=(HANDLE)(intptr_t)-1){
+        DWORD got=0;if(exporting)ok=WriteFile(f,spd_bytes,(DWORD)spd_len,&got,0)&&got==spd_len;
+        else {uint8_t tmp[SPD_MAX];int64_t n=0;if(GetFileSizeEx(f,&n)&&n>=128&&n<=SPD_MAX&&ReadFile(f,tmp,(DWORD)n,&got,0)&&got==(DWORD)n){load_spd(tmp,got,1);ok=1;}}
+        CloseHandle(f);
+    }
+    if(!ok||exporting)MessageBoxW(w,t(ok?K_SAVED:K_SPD_BAD),L"RAM Slot Inspector",ok?0x40:0x10);
+}
+static void extra_action(HWND w,unsigned i){
+    if(i==0||i==1){if(i==0||spd_len)spd_file(w,i==1);return;}
+    if(i==2){uint8_t tmp[SPD_MAX];size_t n=0;if(hardware_read(hw.vendor,hw_slot,tmp,sizeof(tmp),&n))load_spd(tmp,n,2);else MessageBoxW(w,t(K_SPD_BAD),L"RAM Slot Inspector",0x10);}
+    else if(i>=3&&i<=5)spd_tab=(int)i-3;
+    else if(i==6||i==7){int delta=i==6?-1:1;if(panel==HW_PANEL){if((delta<0&&hw_slot>0)||(delta>0&&hw_slot+1<hw.slots)){hw_slot=(unsigned)((int)hw_slot+delta);probe_hw();}}else if(spd_tab==1){profile_page=max(0,profile_page+delta*profile_rows);if((unsigned)profile_page>=spd_info.profile_count)profile_page=0;profile_selected=profile_page;}else if(spd_tab==2){hex_page=max(0,hex_page+delta);if((unsigned)(hex_page*256)>=spd_len)hex_page=0;hex_selected=-1;}}
+    else if(i==8||i==9){get_memory();if(!bench_start(i==8?1:2,bench_mib,model.available_bytes))MessageBoxW(w,t(K_FAILED),L"RAM Slot Inspector",0x30);}
+    else if(i==10)bench_cancel();
+    else if(i==11){bench_mib=bench_mib==256?32:bench_mib*2;SetWindowTextW(extra[11],label_for(EXTRA_BASE+11));}
+    else if(i==12)probe_hw();
+    layout();
+}
+
 static LRESULT window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
     switch(msg){
-        case WM_GETMINMAXINFO:{MINMAXINFO *m=(MINMAXINFO *)lp;m->ptMinTrackSize.x=px(990);m->ptMinTrackSize.y=px(730);return 0;}
+        case WM_GETMINMAXINFO:{MINMAXINFO *m=(MINMAXINFO *)lp;m->ptMinTrackSize.x=px(990);m->ptMinTrackSize.y=px(800);return 0;}
         case WM_SIZE:layout();return 0;
         case WM_PAINT:repaint(w);return 0;
         case WM_ERASEBKGND:return 1;
@@ -405,6 +591,8 @@ static LRESULT window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
         case WM_CTLCOLORSTATIC:case WM_CTLCOLOREDIT:
             if((HWND)lp==edit){SetTextColor((HDC)wp,c.text);SetBkColor((HDC)wp,c.card);return (LRESULT)edit_bg;}break;
         case WM_LBUTTONUP:
+            if(panel==SPD_PANEL&&spd_tab==1){int y=(int16_t)((lp>>16)&0xffff)*96/dpi;int x=(int16_t)(lp&0xffff)*96/dpi;if(x>=216&&x<ww-20&&y>=profile_y&&y<profile_y+profile_rows*30){int i=profile_page+(y-profile_y)/30;if((unsigned)i<spd_info.profile_count){profile_selected=i;InvalidateRect(w,0,0);return 0;}}}
+            if(panel==SPD_PANEL&&spd_tab==2&&hex_cell_w>0&&hex_cell_h>0){int x=(int16_t)(lp&0xffff)*96/dpi,y=(int16_t)((lp>>16)&0xffff)*96/dpi;if(x>=hex_cell_x&&y>=hex_cell_y&&x<hex_cell_x+hex_cell_w*16&&y<hex_cell_y+hex_cell_h*16){int v=hex_page*256+(y-hex_cell_y)/hex_cell_h*16+(x-hex_cell_x)/hex_cell_w;if((unsigned)v<spd_len){hex_selected=v;InvalidateRect(w,0,0);return 0;}}}
             if(panel==FIRST_PANEL){
                 int x=(int16_t)(lp&0xffff),y=(int16_t)((lp>>16)&0xffff);
                 for(unsigned i=0;i<hit_count;i++)if(x>=hit_slots[i].left&&x<hit_slots[i].right&&y>=hit_slots[i].top&&y<hit_slots[i].bottom){selected=hit_index[i];show_panel(MODULE_PANEL);return 0;}
@@ -412,13 +600,16 @@ static LRESULT window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
         case WM_MOUSEWHEEL:
             if(panel==FIRST_PANEL){int delta=(int16_t)(wp>>16);if(delta<0&&first_slot+slot_page<(int)model.count)first_slot+=slot_page;else if(delta>0)first_slot=max(0,first_slot-slot_page);layout();return 0;}break;
         case WM_TIMER:
+            if(wp==2){anim_tick+=4;if(panel==PERF_PANEL){BenchResult b;bench_snapshot(&b);EnableWindow(extra[8],b.state!=1);EnableWindow(extra[9],b.state!=1);EnableWindow(extra[10],b.state==1);EnableWindow(extra[11],b.state!=1);InvalidateRect(w,0,0);}return 0;}
             if(wp==1){get_memory();if(model.visible_bytes){history[hist_pos]=model.load;hist_pos=(hist_pos+1)%60;if(hist_count<60)hist_count++;}
                 if(panel==LIVE_PANEL)InvalidateRect(w,0,0);
+                if(panel==HW_PANEL&&hw.connected){probe_hw();InvalidateRect(w,0,0);}
                 return 0;}break;
         case WM_COMMAND:{
             unsigned id=(unsigned)(wp&0xffff);
-            if(id>=NAV_BASE&&id<NAV_BASE+5){show_panel((int)(id-NAV_BASE));return 0;}
-            if(id==BTN_REFRESH){collect();update_report();layout();return 0;}
+            if(id>=NAV_BASE&&id<NAV_BASE+8){show_panel((int)(id-NAV_BASE));return 0;}
+            if(id>=EXTRA_BASE&&id<EXTRA_BASE+EXTRA_COUNT){extra_action(w,id-EXTRA_BASE);return 0;}
+            if(id==BTN_REFRESH){collect();probe_hw();update_report();layout();return 0;}
             if(id==BTN_LANG){menu_language(w);return 0;}
             if(id==BTN_THEME){theme=!theme;apply_palette();button_texts();InvalidateRect(edit,0,1);layout();return 0;}
             if(id==BTN_SERIAL){serials=!serials;button_texts();update_report();layout();return 0;}
@@ -428,7 +619,7 @@ static LRESULT window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
             if(id==BTN_TXT||id==BTN_JSON){save_report(w,id==BTN_JSON);return 0;}
             break;}
         case WM_DESTROY:
-            KillTimer(w,1);if(edit_bg)DeleteObject(edit_bg);if(small)DeleteObject(small);if(font)DeleteObject(font);if(bold)DeleteObject(bold);if(title)DeleteObject(title);if(hero)DeleteObject(hero);
+            bench_cancel();KillTimer(w,2);KillTimer(w,1);if(edit_bg)DeleteObject(edit_bg);if(small)DeleteObject(small);if(font)DeleteObject(font);if(bold)DeleteObject(bold);if(title)DeleteObject(title);if(hero)DeleteObject(hero);
             PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(w,msg,wp,lp);
@@ -445,18 +636,20 @@ void start(void){
     SetProcessDPIAware();HDC sd=GetDC(0);if(sd){dpi=GetDeviceCaps(sd,88);ReleaseDC(0,sd);if(dpi<96||dpi>480)dpi=96;}
     detect_lang();apply_palette();new_fonts();instance=GetModuleHandleW(0);
     WNDCLASSEXW cls={0};cls.cbSize=sizeof(cls);cls.lpfnWndProc=callback;cls.hInstance=instance;
-    cls.hCursor=LoadCursorW(0,(const wchar_t *)(uintptr_t)32512);cls.lpszClassName=L"RAMSlotInspector2Window";
+    cls.hCursor=LoadCursorW(0,(const wchar_t *)(uintptr_t)32512);cls.lpszClassName=L"RAMSlotInspector3Window";
     if(!RegisterClassExW(&cls)){MessageBoxW(0,t(K_ERROR),L"RAM Slot Inspector",0x10);ExitProcess(1);}
-    main_window=CreateWindowExW(0,cls.lpszClassName,L"RAM Slot Inspector 2.0",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+    main_window=CreateWindowExW(0,cls.lpszClassName,L"RAM Slot Inspector 3.0",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
         (int)0x80000000u,(int)0x80000000u,px(1180),px(840),0,0,instance,0);
     if(!main_window){MessageBoxW(0,t(K_ERROR),L"RAM Slot Inspector",0x10);ExitProcess(1);}
-    for(unsigned i=0;i<5;i++)nav[i]=make_button(NAV_BASE+i);
+    for(unsigned i=0;i<8;i++)nav[i]=make_button(NAV_BASE+i);
+    for(unsigned i=0;i<EXTRA_COUNT;i++)extra[i]=make_button(EXTRA_BASE+i);
     refresh_btn=make_button(BTN_REFRESH);lang_btn=make_button(BTN_LANG);theme_btn=make_button(BTN_THEME);
     prev_btn=make_button(BTN_PREV);next_btn=make_button(BTN_NEXT);serial_btn=make_button(BTN_SERIAL);copy_btn=make_button(BTN_COPY);txt_btn=make_button(BTN_TXT);json_btn=make_button(BTN_JSON);
     edit=CreateWindowExW(0x200u|(lang==AR?0x2000u:0),L"EDIT",L"",WS_CHILD|WS_TABSTOP|WS_VSCROLL|0x0004|0x0040|0x0800|0x0100,0,0,0,0,main_window,0,instance,0);
+    for(int i=0;i<EXTRA_COUNT;i++)if(!extra[i])ExitProcess(1);
     if(!edit||!nav[0]||!nav[1]||!nav[2]||!nav[3]||!nav[4]||!refresh_btn||!lang_btn||!theme_btn||!prev_btn||!next_btn||!serial_btn||!copy_btn||!txt_btn||!json_btn){MessageBoxW(0,t(K_ERROR),L"RAM Slot Inspector",0x10);ExitProcess(1);}
     SendMessageW(edit,WM_SETFONT,(WPARAM)font,1);SendMessageW(edit,0x00c5,REPORT_CAP-1,0);
-    collect();update_report();layout();SetTimer(main_window,1,1000,0);
+    hardware_probe(&hw);collect();update_report();layout();SetTimer(main_window,1,1000,0);SetTimer(main_window,2,80,0);
     ShowWindow(main_window,5);UpdateWindow(main_window);
     MSG m;int r;while((r=GetMessageW(&m,0,0,0))>0){if(m.message==WM_KEYDOWN&&m.wParam==0x74){collect();update_report();layout();continue;}if(!IsDialogMessageW(main_window,&m)){TranslateMessage(&m);DispatchMessageW(&m);}}
     ExitProcess(r<0?1:0);

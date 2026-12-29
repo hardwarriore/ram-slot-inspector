@@ -3,6 +3,7 @@ This is a cross-ABI/relocation test, NOT a Windows GUI test."""
 import ctypes as C
 import json,mmap,os,pathlib,re,struct,subprocess,tempfile
 from test_model import ROOT,Model,U16,firmware,array,device,utf16
+from test_spd import Info,ddr5
 with tempfile.TemporaryDirectory() as td:
     td=pathlib.Path(td);env=dict(os.environ,RAMSLOT_LINK_MAP=str(td/'link.map'))
     subprocess.run(['bash',str(ROOT/'build-linux.sh'),str(td/'test.exe')],env=env,check=True)
@@ -58,5 +59,8 @@ void json(void *p,const void *m,int s,uint16_t *o,size_t cap){((Json)p)(m,s,o,ca
     for lang,term in [(0,'Installed RAM'),(1,'Takılı RAM'),(2,'RAM instalada'),(3,'RAM installée'),(4,'已安装内存'),(5,'الذاكرة المثبتة'),(6,'搭載メモリ')]:
         d.render(fn('make_report'),C.byref(m),lang,0,out,len(out));report=utf16(out);assert term in report and '48 GiB' in report and 'PRIVATE-123' not in report
     d.json(fn('make_json'),C.byref(m),0,out,len(out));j=json.loads(utf16(out));assert j['modules'][0]['size_bytes']==48*1024**3 and j['modules'][0]['serial_number'] is None
+    spd=ddr5();info=Info();assert d.parse(fn('spd_parse'),C.byref(info),bytes(spd),len(spd))==1
+    assert info.capacity_bytes==48*1024**3 and info.base_crc==1 and info.profiles[1].kind==3 and info.profiles[2].kind==4
+    print('PASS: exact PE SPD parser, DDR5 capacity, XMP 3 and EXPO')
     print('PASS: exact PE, relocated UTF-16 translation tables, Microsoft x64 ABI, 96 GiB, seven languages, JSON privacy')
     image.close()

@@ -18,6 +18,10 @@ jobs:
       - name: Test core and actual PE
         run: |
           python3 tests/test_model.py
+          python3 tests/test_spd.py
+          python3 tests/test_collector.py
+          gcc -Wall -Wextra -Werror -std=c11 -O2 -pthread -fshort-wchar tests/test_bench.c src/bench.c -o /tmp/rsi-bench-test
+          /tmp/rsi-bench-test
           python3 tests/test_pe.py
       - name: Package artifact
         run: |

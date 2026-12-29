@@ -1,16 +1,15 @@
-RAM Slot Inspector 2.0.0 — Windows x64
+RAM Slot Inspector 3.0.0 — Windows x64
 
-1. Extract this archive.
-2. Run RAMSlotInspector.exe.
-3. Select the language in the top bar. Switch dark/light theme as desired.
-4. Click a reported slot to inspect the module.
-5. Open Report & export to copy or save UTF-8 TXT/JSON.
+1. Extract and run RAMSlotInspector.exe.
+2. Choose language and theme. Inspect reported slots.
+3. SPD laboratory: Import .bin. examples/ contains SYNTHETIC samples.
+4. Browse Decode, Profiles, HEX; click profile rows and byte cells.
+5. Export .bin copies original bytes including potential serial numbers.
+6. Performance: choose 32–256 MiB buffer, start benchmark or memory test.
+7. Hardware engine: physical Windows SPD and live IMC require a separate
+   signed platform-validated driver NOT included.
 
-No setup, network access or administrator privileges are needed.
-Serial numbers are hidden by default.
-Firmware values are not direct SPD readings. The stated maximum capacity is
-not a guarantee of compatibility. A reported empty slot is not necessarily
-a physical accessible socket. The drawings are schematic representations.
-
-License: PolyForm Noncommercial 1.0.0 — see LICENSE and NOTICE.
+Memory test is not full physical RAM verification. Single-thread benchmark.
+Never write synthetic SPD examples to the module.
+License: PolyForm Noncommercial 1.0.0 — LICENSE and NOTICE.
 Source: https://github.com/hardwarriore/ram-slot-inspector

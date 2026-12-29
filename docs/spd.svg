@@ -1,0 +1,237 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1160' height='800' viewBox='0 0 1160 800'>
+<rect x='0' y='0' width='1160' height='800' fill='#0f1725'/>
+<rect x='0' y='0' width='196' height='800' fill='#141f31'/>
+<rect x='195' y='0' width='1' height='800' fill='#34485e'/>
+<rect x='16' y='18' width='34' height='34' rx='5' fill='#4acfb9' stroke='#4acfb9' stroke-width='1'/>
+<rect x='23' y='27' width='4' height='15' fill='#0a2628'/>
+<rect x='30' y='27' width='4' height='15' fill='#0a2628'/>
+<rect x='37' y='27' width='4' height='15' fill='#0a2628'/>
+<defs><clipPath id='t1'><rect x='60' y='15' width='130' height='23'/></clipPath></defs>
+<text x='60' y='31' clip-path='url(#t1)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>RAM Slot</text>
+<defs><clipPath id='t2'><rect x='60' y='38' width='130' height='20'/></clipPath></defs>
+<text x='60' y='53' clip-path='url(#t2)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='start' fill='#99adc2'>Inspector</text>
+<defs><clipPath id='t3'><rect x='16' y='745' width='164' height='22'/></clipPath></defs>
+<text x='16' y='760' clip-path='url(#t3)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>v3.0.0</text>
+<defs><clipPath id='t4'><rect x='216' y='18' width='574' height='34'/></clipPath></defs>
+<text x='216' y='44' clip-path='url(#t4)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='23' font-weight='650' text-anchor='start' fill='#ebf3fc'>SPD laboratory</text>
+<defs><clipPath id='t5'><rect x='216' y='59' width='924' height='36'/></clipPath></defs>
+<text x='216' y='71' clip-path='url(#t5)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>SPD imports and validated provider data</text>
+<rect x='216' y='198' width='300' height='88' rx='7' fill='#1a283c' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t6'><rect x='230' y='208' width='272' height='20'/></clipPath></defs>
+<text x='230' y='222' clip-path='url(#t6)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Memory type</text>
+<defs><clipPath id='t7'><rect x='230' y='230' width='272' height='36'/></clipPath></defs>
+<text x='230' y='259' clip-path='url(#t7)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='26' font-weight='650' text-anchor='start' fill='#ebf3fc'>DDR5</text>
+<defs><clipPath id='t8'><rect x='230' y='258' width='272' height='20'/></clipPath></defs>
+<text x='230' y='272' clip-path='url(#t8)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Raw binary source</text>
+<rect x='528' y='198' width='300' height='88' rx='7' fill='#1a283c' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t9'><rect x='542' y='208' width='272' height='20'/></clipPath></defs>
+<text x='542' y='222' clip-path='url(#t9)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>CRC</text>
+<defs><clipPath id='t10'><rect x='542' y='230' width='272' height='36'/></clipPath></defs>
+<text x='542' y='259' clip-path='url(#t10)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='26' font-weight='650' text-anchor='start' fill='#ebf3fc'>Valid</text>
+<defs><clipPath id='t11'><rect x='542' y='258' width='272' height='20'/></clipPath></defs>
+<text x='542' y='272' clip-path='url(#t11)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>CRC-16</text>
+<rect x='840' y='198' width='300' height='88' rx='7' fill='#1a283c' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t12'><rect x='854' y='208' width='272' height='20'/></clipPath></defs>
+<text x='854' y='222' clip-path='url(#t12)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>SPD &#8226; B</text>
+<defs><clipPath id='t13'><rect x='854' y='230' width='272' height='36'/></clipPath></defs>
+<text x='854' y='259' clip-path='url(#t13)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='26' font-weight='650' text-anchor='start' fill='#ebf3fc'>1024</text>
+<rect x='216' y='298' width='924' height='480' rx='7' fill='#1a283c' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t14'><rect x='231' y='310' width='220' height='24'/></clipPath></defs>
+<text x='231' y='326' clip-path='url(#t14)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Revision</text>
+<defs><clipPath id='t15'><rect x='451' y='310' width='221' height='24'/></clipPath></defs>
+<text x='451' y='327' clip-path='url(#t15)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>12</text>
+<defs><clipPath id='t16'><rect x='684' y='310' width='220' height='24'/></clipPath></defs>
+<text x='684' y='326' clip-path='url(#t16)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Form factor</text>
+<defs><clipPath id='t17'><rect x='904' y='310' width='221' height='24'/></clipPath></defs>
+<text x='904' y='327' clip-path='url(#t17)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>SO-DIMM</text>
+<defs><clipPath id='t18'><rect x='231' y='337' width='220' height='24'/></clipPath></defs>
+<text x='231' y='353' clip-path='url(#t18)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Capacity</text>
+<defs><clipPath id='t19'><rect x='451' y='337' width='221' height='24'/></clipPath></defs>
+<text x='451' y='354' clip-path='url(#t19)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>48 GiB</text>
+<defs><clipPath id='t20'><rect x='684' y='337' width='220' height='24'/></clipPath></defs>
+<text x='684' y='353' clip-path='url(#t20)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Ranks</text>
+<defs><clipPath id='t21'><rect x='904' y='337' width='221' height='24'/></clipPath></defs>
+<text x='904' y='354' clip-path='url(#t21)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>2</text>
+<defs><clipPath id='t22'><rect x='231' y='364' width='220' height='24'/></clipPath></defs>
+<text x='231' y='380' clip-path='url(#t22)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Part number</text>
+<defs><clipPath id='t23'><rect x='451' y='364' width='221' height='24'/></clipPath></defs>
+<text x='451' y='381' clip-path='url(#t23)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>DEMO-DDR5-48GB</text>
+<defs><clipPath id='t24'><rect x='684' y='364' width='220' height='24'/></clipPath></defs>
+<text x='684' y='380' clip-path='url(#t24)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>Manufacturer</text>
+<defs><clipPath id='t25'><rect x='904' y='364' width='221' height='24'/></clipPath></defs>
+<text x='904' y='381' clip-path='url(#t25)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>Micron</text>
+<defs><clipPath id='t26'><rect x='231' y='391' width='220' height='24'/></clipPath></defs>
+<text x='231' y='407' clip-path='url(#t26)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>DRAM manufacturer</text>
+<defs><clipPath id='t27'><rect x='451' y='391' width='221' height='24'/></clipPath></defs>
+<text x='451' y='408' clip-path='url(#t27)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>Unknown</text>
+<defs><clipPath id='t28'><rect x='684' y='391' width='220' height='24'/></clipPath></defs>
+<text x='684' y='407' clip-path='url(#t28)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>SPD hub manufacturer</text>
+<defs><clipPath id='t29'><rect x='904' y='391' width='221' height='24'/></clipPath></defs>
+<text x='904' y='408' clip-path='url(#t29)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>Unknown</text>
+<defs><clipPath id='t30'><rect x='231' y='418' width='220' height='24'/></clipPath></defs>
+<text x='231' y='434' clip-path='url(#t30)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>PMIC manufacturer</text>
+<defs><clipPath id='t31'><rect x='451' y='418' width='221' height='24'/></clipPath></defs>
+<text x='451' y='435' clip-path='url(#t31)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>Unknown</text>
+<defs><clipPath id='t32'><rect x='684' y='418' width='220' height='24'/></clipPath></defs>
+<text x='684' y='434' clip-path='url(#t32)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>SPD / CH (bit)</text>
+<defs><clipPath id='t33'><rect x='904' y='418' width='221' height='24'/></clipPath></defs>
+<text x='904' y='435' clip-path='url(#t33)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>32bit</text>
+<defs><clipPath id='t34'><rect x='231' y='452' width='894' height='24'/></clipPath></defs>
+<text x='231' y='469' clip-path='url(#t34)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='600' text-anchor='start' fill='#ebf3fc'>CRC integrity regions</text>
+<rect x='231' y='480' width='892' height='17' rx='3' fill='#304154' stroke='#34485e' stroke-width='1'/>
+<rect x='231' y='483' width='446' height='11' fill='#46d196'/>
+<rect x='788' y='483' width='55' height='11' fill='#46d196'/>
+<rect x='844' y='483' width='55' height='11' fill='#46d196'/>
+<rect x='955' y='483' width='111' height='11' fill='#46d196'/>
+<defs><clipPath id='t35'><rect x='231' y='500' width='446' height='19'/></clipPath></defs>
+<text x='231' y='513' clip-path='url(#t35)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#99adc2'>0x0000</text>
+<defs><clipPath id='t36'><rect x='1058' y='500' width='65' height='19'/></clipPath></defs>
+<text x='1090' y='513' clip-path='url(#t36)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='middle' fill='#99adc2'>03FF</text>
+<defs><clipPath id='t37'><rect x='231' y='524' width='150' height='22'/></clipPath></defs>
+<text x='231' y='540' clip-path='url(#t37)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='start' fill='#ebf3fc'>0000 &#8211; 01FF</text>
+<defs><clipPath id='t38'><rect x='391' y='524' width='731' height='22'/></clipPath></defs>
+<text x='391' y='539' clip-path='url(#t38)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#46d196'>Valid</text>
+<defs><clipPath id='t39'><rect x='231' y='547' width='150' height='22'/></clipPath></defs>
+<text x='231' y='563' clip-path='url(#t39)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='start' fill='#ebf3fc'>0280 &#8211; 02BF</text>
+<defs><clipPath id='t40'><rect x='391' y='547' width='731' height='22'/></clipPath></defs>
+<text x='391' y='562' clip-path='url(#t40)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#46d196'>Valid</text>
+<defs><clipPath id='t41'><rect x='231' y='570' width='150' height='22'/></clipPath></defs>
+<text x='231' y='586' clip-path='url(#t41)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='start' fill='#ebf3fc'>02C0 &#8211; 02FF</text>
+<defs><clipPath id='t42'><rect x='391' y='570' width='731' height='22'/></clipPath></defs>
+<text x='391' y='585' clip-path='url(#t42)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#46d196'>Valid</text>
+<defs><clipPath id='t43'><rect x='231' y='593' width='150' height='22'/></clipPath></defs>
+<text x='231' y='609' clip-path='url(#t43)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='start' fill='#ebf3fc'>0340 &#8211; 03BF</text>
+<defs><clipPath id='t44'><rect x='391' y='593' width='731' height='22'/></clipPath></defs>
+<text x='391' y='608' clip-path='url(#t44)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#46d196'>Valid</text>
+<g transform='translate(12 104)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<rect x='16' y='17' width='2' height='8' fill='#ebf3fc'/>
+<rect x='20' y='17' width='2' height='8' fill='#ebf3fc'/>
+<rect x='24' y='17' width='2' height='8' fill='#ebf3fc'/>
+<defs><clipPath id='t45'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t45)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>Overview</text>
+</g>
+<g transform='translate(12 153)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<rect x='16' y='17' width='2' height='8' fill='#ebf3fc'/>
+<rect x='20' y='17' width='2' height='8' fill='#ebf3fc'/>
+<rect x='24' y='17' width='2' height='8' fill='#ebf3fc'/>
+<defs><clipPath id='t46'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t46)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>Memory modules</text>
+</g>
+<g transform='translate(12 202)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='15' y1='24' x2='19' y2='19' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='19' y1='19' x2='23' y2='23' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='23' y1='23' x2='27' y2='16' stroke='#ebf3fc' stroke-width='1'/>
+<defs><clipPath id='t47'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t47)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>Live memory</text>
+</g>
+<g transform='translate(12 251)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='17' y1='18' x2='25' y2='18' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='17' y1='23' x2='25' y2='23' stroke='#ebf3fc' stroke-width='1'/>
+<defs><clipPath id='t48'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t48)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>Report &amp; export</text>
+</g>
+<g transform='translate(12 300)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='17' y1='18' x2='25' y2='18' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='17' y1='23' x2='25' y2='23' stroke='#ebf3fc' stroke-width='1'/>
+<defs><clipPath id='t49'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t49)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>About</text>
+</g>
+<g transform='translate(12 349)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#4acfb9' stroke='#34485e' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#4acfb9' stroke='#0a2628' stroke-width='1'/>
+<line x1='16' y1='17' x2='26' y2='17' stroke='#0a2628' stroke-width='1'/>
+<line x1='16' y1='21' x2='26' y2='21' stroke='#0a2628' stroke-width='1'/>
+<line x1='16' y1='25' x2='26' y2='25' stroke='#0a2628' stroke-width='1'/>
+<defs><clipPath id='t50'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t50)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#0a2628'>SPD laboratory</text>
+</g>
+<g transform='translate(12 398)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='15' y1='24' x2='19' y2='19' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='19' y1='19' x2='23' y2='23' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='23' y1='23' x2='27' y2='16' stroke='#ebf3fc' stroke-width='1'/>
+<defs><clipPath id='t51'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t51)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>Performance</text>
+</g>
+<g transform='translate(12 447)'>
+<rect x='0' y='0' width='172' height='42' fill='#141f31'/>
+<rect x='1' y='1' width='170' height='40' rx='6' fill='#141f31' stroke='#141f31' stroke-width='1'/>
+<rect x='13' y='13' width='16' height='16' rx='2' fill='#141f31' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='17' y1='18' x2='25' y2='18' stroke='#ebf3fc' stroke-width='1'/>
+<line x1='17' y1='23' x2='25' y2='23' stroke='#ebf3fc' stroke-width='1'/>
+<defs><clipPath id='t52'><rect x='33' y='2' width='135' height='38'/></clipPath></defs>
+<text x='33' y='25' clip-path='url(#t52)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='12' font-weight='400' text-anchor='start' fill='#ebf3fc'>Hardware engine</text>
+</g>
+<g transform='translate(812 17)'>
+<rect x='0' y='0' width='104' height='38' fill='#0f1725'/>
+<rect x='1' y='1' width='102' height='36' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t53'><rect x='5' y='2' width='94' height='34'/></clipPath></defs>
+<text x='52' y='24' clip-path='url(#t53)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>Refresh</text>
+</g>
+<g transform='translate(926 17)'>
+<rect x='0' y='0' width='116' height='38' fill='#0f1725'/>
+<rect x='1' y='1' width='114' height='36' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t54'><rect x='5' y='2' width='106' height='34'/></clipPath></defs>
+<text x='58' y='24' clip-path='url(#t54)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>English</text>
+</g>
+<g transform='translate(1052 17)'>
+<rect x='0' y='0' width='88' height='38' fill='#0f1725'/>
+<rect x='1' y='1' width='86' height='36' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t55'><rect x='5' y='2' width='78' height='34'/></clipPath></defs>
+<text x='44' y='24' clip-path='url(#t55)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>Light</text>
+</g>
+<g transform='translate(216 100)'>
+<rect x='0' y='0' width='301' height='36' fill='#0f1725'/>
+<rect x='1' y='1' width='299' height='34' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t56'><rect x='5' y='2' width='291' height='32'/></clipPath></defs>
+<text x='150' y='23' clip-path='url(#t56)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>Import .bin</text>
+</g>
+<g transform='translate(527 100)'>
+<rect x='0' y='0' width='301' height='36' fill='#0f1725'/>
+<rect x='1' y='1' width='299' height='34' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t57'><rect x='5' y='2' width='291' height='32'/></clipPath></defs>
+<text x='150' y='23' clip-path='url(#t57)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>Export .bin</text>
+</g>
+<g transform='translate(838 100)'>
+<rect x='0' y='0' width='301' height='36' fill='#0f1725'/>
+<rect x='1' y='1' width='299' height='34' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t58'><rect x='5' y='2' width='291' height='32'/></clipPath></defs>
+<text x='150' y='23' clip-path='url(#t58)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>Read SPD</text>
+</g>
+<g transform='translate(216 142)'>
+<rect x='0' y='0' width='301' height='36' fill='#0f1725'/>
+<rect x='1' y='1' width='299' height='34' rx='6' fill='#4acfb9' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t59'><rect x='5' y='2' width='291' height='32'/></clipPath></defs>
+<text x='150' y='23' clip-path='url(#t59)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#0a2628'>Decode</text>
+</g>
+<g transform='translate(527 142)'>
+<rect x='0' y='0' width='301' height='36' fill='#0f1725'/>
+<rect x='1' y='1' width='299' height='34' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t60'><rect x='5' y='2' width='291' height='32'/></clipPath></defs>
+<text x='150' y='23' clip-path='url(#t60)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>Profiles</text>
+</g>
+<g transform='translate(838 142)'>
+<rect x='0' y='0' width='301' height='36' fill='#0f1725'/>
+<rect x='1' y='1' width='299' height='34' rx='6' fill='#213046' stroke='#34485e' stroke-width='1'/>
+<defs><clipPath id='t61'><rect x='5' y='2' width='291' height='32'/></clipPath></defs>
+<text x='150' y='23' clip-path='url(#t61)' font-family='Segoe UI, DejaVu Sans, sans-serif' font-size='14' font-weight='400' text-anchor='middle' fill='#ebf3fc'>HEX viewer</text>
+</g>
+</svg>

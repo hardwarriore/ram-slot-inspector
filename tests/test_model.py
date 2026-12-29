@@ -77,7 +77,7 @@ class Tests(unittest.TestCase):
         for i,word in enumerate(['Installed RAM','Takılı RAM','RAM instalada','RAM installée','已安装内存','الذاكرة المثبتة','搭載メモリ']):
             self.assertIn(word,self.render(m,i))
         for lang in range(7):
-            for key in range(86):
+            for key in range(139):
                 self.assertNotEqual(self.dll.tr(lang,key)[0],0)
     def test_unicode_strings(self):
         _,m=self.parse(firmware(array(),device(16,'A',0x110,name='記憶 ذاكرة 日本語')))

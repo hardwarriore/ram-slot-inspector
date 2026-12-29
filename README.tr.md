@@ -1,41 +1,36 @@
-# RAM Slot Inspector 2.0.0
+# RAM Slot Inspector 3.0.0 — SPD Laboratuvarı
 
-Windows x64 için yerel C ile geliştirilmiş küçük, taşınabilir ve internet bağlantısı gerektirmeyen RAM tanılama aracı.
+Windows x64 için yerel C ile geliştirilmiş taşınabilir RAM aracı. [İndir (ZIP)](dist/RAMSlotInspector-3.0.0-win-x64.zip) · [EXE](dist/RAMSlotInspector.exe) · [SHA-256](dist/SHA256SUMS.txt).
 
-## İndir ve çalıştır
+## Yenilikler
 
-[Taşınabilir Windows x64 ZIP](dist/RAMSlotInspector-2.0.0-win-x64.zip) dosyasını açıp `RAMSlotInspector.exe` dosyasını başlatın. Kurulum, yönetici izni, .NET veya PowerShell gerekmez. Uygulama imzasız olduğu için SmartScreen uyarısı çıkabilir. Kaynağını inceleyip kendiniz de derleyebilirsiniz.
+- DDR3/DDR4/DDR5 SPD ayrıştırıcı, CRC-16, kapasite ve modül organizasyonu.
+- 16×16 ham HEX ekranı, bayt adresi, ikili/ASCII gösterim; ham .bin içe/dışa aktarma.
+- JEDEC, DDR4 XMP 2.0, DDR5 XMP 3.0 ve EXPO v1.x ortak alanları; CL, tRCD, tRP, tRAS, tRC, seçili ikincil zamanlamalar ve voltaj karşılaştırması. JEDEC ~ satırları türetilmiş adaylardır; aktif ayar değildir.
+- Tek iş parçacıklı okuma/yazma/kopyalama ve bağımlı erişim gecikmesi ölçümü.
+- 32/64/128/256 MiB tamponlarda beş desenli hata testi, iptal, animasyonlu ilerleme.
+- Intel/AMD için ayrı salt okunur Windows sağlayıcı istemcisi, Linux'ta kayıtlı EEPROM ve SPD5118 sensörü okuma aracı.
+- İkonlu menüler, RAM yuva şemaları, açık/koyu tema, Türkçe, İngilizce, İspanyolca, Fransızca, Çince, Arapça ve Japonca.
 
-## Arayüz ve özellikler
+![Profil karşılaştırması](docs/profiles.png)
+![HEX](docs/hex.png)
+![Performans](docs/performance.png)
 
-- Takılı RAM, Windows görünür RAM, bildirilen maksimum kapasite.
-- Dolu, boş ve belirsiz yuva haritası. DIMM ve SO-DIMM farklı oranlarda, diğer tipler temsili olarak çizilir.
-- Modül kapasitesi, DDR türü, form faktörü, üretici, seri/parça numarası, rank, genişlik, voltajlar, ECC, nominal/ayarlı hız.
-- Her saniye güncellenen canlı fiziksel RAM kullanımı ve son 60 saniye grafiği.
-- UTF-8 TXT, JSON, panoya kopyalama ve gizlilik modu. Seri numaraları varsayılan olarak gizli.
-- Türkçe, İngilizce, İspanyolca, Fransızca, Basitleştirilmiş Çince, Arapça ve Japonca. Unicode ve Arapça RTL metin yönü. Pencerenin tamamı aynalanmaz.
-- Açık/koyu tema, modül seçimi, önceki/sonraki ve F5 yenileme. Dil/tema seçimi oturum süresince geçerli.
+Görseller sentetik önizlemelerdir; gerçek Windows ekran görüntüsü veya benchmark sonucu değildir.
 
-![Örnek genel bakış](docs/overview.png)
+## Kullanım
 
-Bu görüntü gerçek bir bilgisayarda çekilmemiştir; uygulamanın çizim kodundan sentetik verilerle üretilmiş önizlemedir.
+1. ZIP'i açıp EXE'yi çalıştırın. İmzasız olduğundan SmartScreen uyarısı çıkabilir.
+2. SPD laboratuvarında .bin içe aktarın; örnekler deneme içindir, fiziksel RAM'e yazmayın.
+3. Ayrıştır, Profiller ve HEX sekmelerini açın; bayt/profil satırına tıklayın.
+4. Performans bölümünde tampon boyutunu seçin; ölçüm veya hata testini başlatın.
 
-## Önemli sınırlamalar
+## Sınırlamalar
 
-Uygulama doğrudan SPD EEPROM/SMBus okumaz. CL, tRCD, tRP, tRAS, XMP/EXPO, anlık DDR saati ve kesin kanal modu bu sürümde mevcut değildir. Şemadaki çipler ve çentikler ölçülmüş PCB tasarımı değildir. BIOS'un bildirdiği maksimum kapasite, RAM uyumu garantisi değildir. Eksik kayıtlar boş slot kabul edilmez; boş firmware kaydı erişilebilir fiziksel soket garantisi de değildir.
+**Windows doğrudan donanım erişimi tamamlanmış değildir:** İmzalı, gerçek platformda doğrulanmış kernel sağlayıcısı (SYS) dağıtılmıyor. Fiziksel SPD okuma, DDR5 hub sıcaklığı, aktif bellek denetleyicisi saati, zamanlama ve kanal verisi bu sağlayıcı olmadan kullanılamaz. Donanım motoru bunları tahmin etmez. Ayrı Intel/AMD istemci yolları gerçek yonga seti sürücülerinin yerini tutmaz.
 
-Windows donanımı üzerinde GUI, firmware okuma veya dosya kayıt penceresi henüz gerçek cihazda doğrulanmamıştır. Linux'ta 11 çekirdek test ve gerçek PE makine kodu ile 96 GiB, Unicode, JSON ve yedi dil testi geçmiştir.
+Linux'ta uygun mevcut kernel sürücüleri ile python3 tools/collect_spd.py ./spd-dumps çalıştırılabilir. Fiziksel donanım üzerinde henüz doğrulanmamıştır. EXPO ortak v1.x alanlarıyla sınırlıdır. Bellek testi tüm fiziksel RAM'i değil ayrılan sayfaları test eder. Benchmark CPU, cache ve OS etkilerini içerir. Ham SPD seri numarası içerebilir; klasik raporun gizlilik seçimi ham dosyayı değiştirmez.
 
-## Derleme ve test
+[İngilizce README](README.md) · [Donanım mimarisi](hardware/README.md) · [SPD kapsamı](hardware/FORMAT.md).
 
-```bash
-bash build-linux.sh
-python3 tests/test_model.py
-python3 tests/test_pe.py
-```
-
-Ayrıntılar için [İngilizce README](README.md).
-
-## Lisans
-
-[PolyForm Noncommercial 1.0.0](LICENSE). Ticari kullanım ayrı izin gerektirir; ticari olmayan kullanım, değişiklik ve yeniden dağıtım lisans hükümlerine tabidir. Bu bir kaynak kodu erişilebilir lisanstır, OSI onaylı açık kaynak lisansı değildir.
+Lisans: [PolyForm Noncommercial 1.0.0](LICENSE). Ticari kullanım ayrı izin gerektirir; kaynak erişilebilir, OSI onaylı açık kaynak lisansı değildir.
