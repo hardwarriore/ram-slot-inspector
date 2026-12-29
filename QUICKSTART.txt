@@ -1,0 +1,16 @@
+RAM Slot Inspector 2.0.0 — Windows x64
+
+1. Extract this archive.
+2. Run RAMSlotInspector.exe.
+3. Select the language in the top bar. Switch dark/light theme as desired.
+4. Click a reported slot to inspect the module.
+5. Open Report & export to copy or save UTF-8 TXT/JSON.
+
+No setup, network access or administrator privileges are needed.
+Serial numbers are hidden by default.
+Firmware values are not direct SPD readings. The stated maximum capacity is
+not a guarantee of compatibility. A reported empty slot is not necessarily
+a physical accessible socket. The drawings are schematic representations.
+
+License: PolyForm Noncommercial 1.0.0 — see LICENSE and NOTICE.
+Source: https://github.com/hardwarriore/ram-slot-inspector

@@ -1,0 +1,49 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PE toolchain
+        run: ld -V
+      - name: Build Windows x64
+        run: bash build-linux.sh
+      - name: Test core and actual PE
+        run: |
+          python3 tests/test_model.py
+          python3 tests/test_pe.py
+      - name: Package artifact
+        run: |
+          mkdir artifact
+          cp RAMSlotInspector.exe LICENSE NOTICE README.md artifact/
+          (cd artifact && sha256sum RAMSlotInspector.exe > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAMSlotInspector-win-x64
+          path: artifact/
+  windows-smoke:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RAMSlotInspector-win-x64
+      - name: Smoke test of Windows process
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Join-Path $PWD "RAMSlotInspector.exe") -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            $p.Refresh()
+            if ($p.HasExited) { throw "Application exited early: $($p.ExitCode)" }
+            Write-Host "Application remained running; this does not validate the GUI or hardware data."
+          } finally {
+            if (!$p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
